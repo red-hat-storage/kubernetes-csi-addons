@@ -233,6 +233,7 @@ func main() {
 		EnableAuth:        enableAuth,
 		BaseRetryDelay:    time.Duration(cfg.CSIAddonsNodeRetryDelay),
 		TrustedNamespaces: trustedNamespaces,
+		Timeout:           defaultTimeout,
 	}).SetupWithManager(mgr, ctrlOptions); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "CSIAddonsNode")
 		os.Exit(1)
