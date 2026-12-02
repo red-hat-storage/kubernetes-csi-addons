@@ -6,6 +6,7 @@ metadata:
     capabilities: Seamless Upgrades
     olm.skipRange: @SKIP_RANGE@
     operators.operatorframework.io/operator-type: standalone
+    operatorframework.io/suggested-namespace: openshift-storage
   name: @PACKAGE_NAME@.v0.1.1
   namespace: placeholder
 spec:
