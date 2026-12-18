@@ -128,6 +128,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Always allow the operator's namespace.
+	trustedNamespaces, err := util.TrustedNamespacesFromEnv(cfg.Namespace)
+	if err != nil {
+		setupLog.Error(err, "unable to determine the trusted namespaces")
+		os.Exit(1)
+	}
+	setupLog.Info("CSIAddonsNode objects are only accepted in the trusted namespaces",
+		"namespaces", trustedNamespaces.List())
+
 	mgr, err := ctrl.NewManager(kubeConfig, ctrl.Options{
 		Metrics:                metricsserver.Options{BindAddress: metricsAddr},
 		Scheme:                 scheme,
@@ -152,9 +161,10 @@ func main() {
 		MaxConcurrentReconciles: cfg.MaxConcurrentReconciles,
 	}
 	if err = (&controllers.CSIAddonsNodeReconciler{
-		Client:   mgr.GetClient(),
-		Scheme:   mgr.GetScheme(),
-		ConnPool: connPool,
+		Client:            mgr.GetClient(),
+		Scheme:            mgr.GetScheme(),
+		ConnPool:          connPool,
+		TrustedNamespaces: trustedNamespaces,
 	}).SetupWithManager(mgr, ctrlOptions); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "CSIAddonsNode")
 		os.Exit(1)
@@ -238,6 +248,8 @@ func main() {
 	if err = (&controllers.NetworkFenceClassReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
+		// So that NFClasses ignore untrusted CSIAddonsNode's values.
+		TrustedNamespaces: trustedNamespaces,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "NetworkFenceClass")
 		os.Exit(1)
