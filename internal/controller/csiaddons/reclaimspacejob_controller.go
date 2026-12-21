@@ -415,6 +415,12 @@ func (r *ReclaimSpaceJobReconciler) getRSClientByNode(
 	return "", nil, nil
 }
 
+// controllerReclaimSpaceDisabled disables the controller-side reclaim space
+// operation (rbd sparsify) in downstream product builds. Sparsify is not
+// enabled for customers in this release; it becomes an explicit opt-in from
+// ODF 5.2 onwards.
+const controllerReclaimSpaceDisabled = true
+
 // controllerReclaimSpace makes controller reclaim space request if controller client is found
 // and returns amount of reclaimed space.
 // This function returns
@@ -425,6 +431,14 @@ func (r *ReclaimSpaceJobReconciler) controllerReclaimSpace(
 	ctx context.Context,
 	logger *logr.Logger,
 	target *targetDetails) (bool, *int64, error) {
+	if controllerReclaimSpaceDisabled {
+		logger.Info("Controller-side reclaim space (sparsify) is disabled in this build")
+
+		// Report the controller as usable so that a ReclaimSpaceJob for a
+		// volume that is not attached to a node does not fail.
+		return true, nil, nil
+	}
+
 	controllerClient, err := r.getLeadingRSClient(ctx, r.Client, target.driverName)
 	if err != nil {
 		logger.Error(err, "Failed to get controller client", "driverName", target.driverName)
